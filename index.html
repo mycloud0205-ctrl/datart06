@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Data Warga RT. 06 RW. 22</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --bg: #f8fafc;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav-container { background: white; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 100; }
+    .nav-content { max-width: 1400px; margin: auto; display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; }
+    .logo { font-weight: 800; font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+    
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn { padding: 10px 16px; border-radius: 8px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: var(--text-sub); display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .tab-btn.active { background: #eff6ff; color: var(--accent); }
+
+    .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; flex: 1; width: 100%; }
+
+    .page { display: none; animation: fadeIn 0.3s ease-out; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+    .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow); border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 15px; }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #eff6ff; color: var(--accent); }
+    
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    
+    .card { background: white; border-radius: 16px; padding: 24px; box-shadow: var(--shadow); border: 1px solid #e2e8f0; }
+    .card-title { font-size: 0.9rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+
+    .summary-list { list-style: none; }
+    .summary-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted #e2e8f0; font-size: 0.9rem; }
+    .summary-total { display: flex; justify-content: space-between; padding-top: 12px; margin-top: 5px; font-weight: 800; color: var(--accent); border-top: 2px solid #e2e8f0; }
+
+    .filter-bar { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; box-shadow: var(--shadow); }
+    .filter-control { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; outline: none; background: #fff; }
+
+    .table-container { background: white; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid #e2e8f0; }
+    .table-header { padding: 15px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+    
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+    th { background: #f8fafc; padding: 14px 18px; text-align: left; font-size: 0.75rem; color: var(--text-sub); text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
+    td { padding: 14px 18px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+
+    .pagination { padding: 15px 20px; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+    .btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: 0.85rem; background: white; transition: 0.2s; }
+    .btn-export { background: #16a34a; color: white; border: none; }
+
+    #loader { position: fixed; inset: 0; background: white; z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .animate-spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div id="loader">
+  <i data-lucide="refresh-cw" class="animate-spin" style="color: var(--accent); width: 40px; height: 40px;"></i>
+  <p style="margin-top: 15px; font-weight: 600; color: var(--text-sub);">Sinkronisasi Data...</p>
+</div>
+
+<nav class="nav-container">
+  <div class="nav-content">
+    <div class="logo"><i data-lucide="home"></i> Data Warga RT. 06 / RW. 22</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showPage('page-dashboard', this)"><i data-lucide="bar-chart-3"></i> Dashboard</button>
+      <button class="tab-btn" onclick="showPage('page-detail', this)"><i data-lucide="users"></i> Data Detail</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <!-- DASHBOARD -->
+  <section id="page-dashboard" class="page active">
+    <div class="stats-summary">
+      <div class="stat-card">
+        <div class="stat-icon"><i data-lucide="users"></i></div>
+        <div><p style="font-size: 0.75rem; color: var(--text-sub);">Total Warga</p><h2 id="stat-total">0</h2></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i data-lucide="user"></i></div>
+        <div><p style="font-size: 0.75rem; color: var(--text-sub);">Laki-Laki</p><h2 id="stat-l">0</h2></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i data-lucide="user-minus"></i></div>
+        <div><p style="font-size: 0.75rem; color: var(--text-sub);">Perempuan</p><h2 id="stat-p">0</h2></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i data-lucide="heart"></i></div>
+        <div><p style="font-size: 0.75rem; color: var(--text-sub);">Status Kawin</p><h2 id="stat-kawin">0</h2></div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-title"><i data-lucide="graduation-cap" size="18"></i> Grafik Pendidikan</div>
+        <div style="height: 250px;"><canvas id="chartPend"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="briefcase" size="18"></i> Grafik Pekerjaan</div>
+        <div style="height: 250px;"><canvas id="chartPek"></canvas></div>
+      </div>
+    </div>
+
+    <!-- RINGKASAN TEKS -->
+    <div class="summary-grid">
+      <div class="card">
+        <div class="card-title"><i data-lucide="info" size="18"></i> Ringkasan Pendidikan</div>
+        <div id="listPendidikan" class="summary-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="heart-handshake" size="18"></i> Ringkasan Status</div>
+        <div id="listStatus" class="summary-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATA DETAIL -->
+  <section id="page-detail" class="page">
+    <div class="filter-bar">
+      <input type="text" id="searchName" class="filter-control" placeholder="Cari Nama Warga...">
+      <select id="filterHub" class="filter-control"><option value="">Hubungan KK (Semua)</option></select>
+      <select id="filterPek" class="filter-control"><option value="">Pekerjaan (Semua)</option></select>
+      <select id="filterPend" class="filter-control"><option value="">Pendidikan (Semua)</option></select>
+      <select id="filterStatus" class="filter-control"><option value="">Status (Semua)</option></select>
+    </div>
+
+    <div class="table-container">
+      <div class="table-header">
+        <div id="rowInfo" style="font-weight: 700; color: var(--accent);">0 Baris Data</div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <select id="rowsPerPage" class="filter-control" style="width: auto;" onchange="changeRowsPerPage()">
+            <option value="25">Tampilkan 25</option>
+            <option value="50">Tampilkan 50</option>
+          </select>
+          <button class="btn btn-export" onclick="exportExcel()"><i data-lucide="download"></i> Excel</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr id="tHead"></tr></thead>
+          <tbody id="tBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button class="btn" id="prevBtn" onclick="changePage(-1)"><i data-lucide="chevron-left"></i></button>
+        <span id="pageInfo" style="font-size: 0.85rem; font-weight: 600; color: var(--text-sub);">Halaman 1</span>
+        <button class="btn" id="nextBtn" onclick="changePage(1)"><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const sheetUrl ="https://docs.google.com/spreadsheets/d/e/2PACX-1vTj5kNjR73Pzx2URtLLRlGBK6gYSddI22jm4yxZZIWHea7nbOQjnQnBe4xnF73bKw2tfCN71zbcxm8g/pub?gid=0&single=true&output=csv";
+
+  const allowedCols = ["nama_warga", "tgllahir", "jenis_kelamin", "hubungan_kk", "pekerjaan", "pendidikan_terakhir", "status"];
+  
+  let masterData = [], masterHeaders = [], filteredData = [], displayIndices = [];
+  let currentPage = 1, rowsPerPage = 25;
+  let chart1, chart2;
+
+  fetch(sheetUrl)
+    .then(res => res.text())
+    .then(csv => {
+      const rows = csv.trim().split("\n").map(r => 
+        r.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/"/g, '').trim())
+      );
+      
+      masterHeaders = rows[0].map(h => h.trim().toLowerCase().replace(/ /g, '_'));
+      masterData = rows.slice(1);
+      displayIndices = allowedCols.map(col => masterHeaders.indexOf(col));
+
+      populateDropdowns();
+      applyFilters();
+      document.getElementById('loader').style.display = 'none';
+      lucide.createIcons();
+    });
+
+  function showPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if(id === 'page-dashboard') updateDashboard();
+    lucide.createIcons();
+  }
+
+  function populateDropdowns() {
+    const fill = (id, col) => {
+      const idx = masterHeaders.indexOf(col);
+      const vals = [...new Set(masterData.map(r => r[idx]))].filter(v => v).sort();
+      const sel = document.getElementById(id);
+      vals.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v; opt.textContent = v;
+        sel.appendChild(opt);
+      });
+    };
+    fill("filterHub", "hubungan_kk");
+    fill("filterPek", "pekerjaan");
+    fill("filterPend", "pendidikan_terakhir");
+    fill("filterStatus", "status");
+  }
+
+  function applyFilters() {
+    currentPage = 1;
+    const name = document.getElementById("searchName").value.toLowerCase();
+    const hub = document.getElementById("filterHub").value;
+    const pek = document.getElementById("filterPek").value;
+    const pend = document.getElementById("filterPend").value;
+    const statF = document.getElementById("filterStatus").value;
+
+    const idxHub = masterHeaders.indexOf("hubungan_kk");
+    const idxPek = masterHeaders.indexOf("pekerjaan");
+    const idxPend = masterHeaders.indexOf("pendidikan_terakhir");
+    const idxStat = masterHeaders.indexOf("status");
+
+    filteredData = masterData.filter(r => {
+      return r.join(" ").toLowerCase().includes(name) &&
+             (!hub || r[idxHub] === hub) &&
+             (!pek || r[idxPek] === pek) &&
+             (!pend || r[idxPend] === pend) &&
+             (!statF || r[idxStat] === statF);
+    });
+
+    updateDashboard();
+    renderTable();
+  }
+
+  function updateDashboard() {
+    const idxJK = masterHeaders.indexOf("jenis_kelamin");
+    const idxStat = masterHeaders.indexOf("status");
+    const idxPend = masterHeaders.indexOf("pendidikan_terakhir");
+    const idxPek = masterHeaders.indexOf("pekerjaan");
+
+    let L = 0, P = 0, kawin = 0;
+    const pData = {}, pekData = {}, sData = {};
+
+    filteredData.forEach(r => {
+      const jk = r[idxJK]?.toUpperCase() || "";
+      if(jk.startsWith('L')) L++;
+      if(jk.startsWith('P')) P++;
+      
+      const st = r[idxStat] || "N/A";
+      if(st.toLowerCase().includes('kawin')) kawin++;
+      sData[st] = (sData[st] || 0) + 1;
+
+      const pnd = r[idxPend] || "N/A";
+      pData[pnd] = (pData[pnd] || 0) + 1;
+
+      const pk = r[idxPek] || "N/A";
+      pekData[pk] = (pekData[pk] || 0) + 1;
+    });
+
+    document.getElementById("stat-total").innerText = filteredData.length;
+    document.getElementById("stat-l").innerText = L;
+    document.getElementById("stat-p").innerText = P;
+    document.getElementById("stat-kawin").innerText = kawin;
+
+    // Render Ringkasan Teks
+    renderSummaryList("listPendidikan", pData, filteredData.length);
+    renderSummaryList("listStatus", sData, filteredData.length);
+
+    // Charts
+    if(chart1) chart1.destroy();
+    if(chart2) chart2.destroy();
+
+    chart1 = new Chart(document.getElementById('chartPend'), {
+      type: 'pie',
+      data: {
+        labels: Object.keys(pData),
+        datasets: [{ data: Object.values(pData), backgroundColor: ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#1e293b'] }]
+      },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } } }
+    });
+
+    chart2 = new Chart(document.getElementById('chartPek'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(pekData),
+        datasets: [{ label: 'Jumlah', data: Object.values(pekData), backgroundColor: '#2563eb' }]
+      },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+  }
+
+  function renderSummaryList(containerId, dataObj, total) {
+    const container = document.getElementById(containerId);
+    let html = "";
+    for (const [key, val] of Object.entries(dataObj)) {
+      html += `<div class="summary-item"><span>${key}</span><span>${val} Warga</span></div>`;
+    }
+    html += `<div class="summary-total"><span>TOTAL</span><span>${total} Warga</span></div>`;
+    container.innerHTML = html;
+  }
+
+  function renderTable() {
+    const totalPages = Math.ceil(filteredData.length / rowsPerPage) || 1;
+    const start = (currentPage - 1) * rowsPerPage;
+    const items = filteredData.slice(start, start + rowsPerPage);
+
+    document.getElementById("tHead").innerHTML = `<th>No</th>` + allowedCols.map(h => `<th>${h.replace(/_/g, ' ')}</th>`).join("");
+    document.getElementById("tBody").innerHTML = items.map((r, i) => `
+      <tr>
+        <td>${start + i + 1}</td>
+        ${displayIndices.map(idx => `<td>${r[idx] || '-'}</td>`).join("")}
+      </tr>
+    `).join("");
+
+    document.getElementById("rowInfo").innerText = `${filteredData.length} Warga Ditemukan`;
+    document.getElementById("pageInfo").innerText = `Halaman ${currentPage} dari ${totalPages}`;
+    document.getElementById("prevBtn").disabled = currentPage === 1;
+    document.getElementById("nextBtn").disabled = currentPage === totalPages;
+    lucide.createIcons();
+  }
+
+  function changePage(d) { currentPage += d; renderTable(); }
+  function changeRowsPerPage() { rowsPerPage = parseInt(document.getElementById("rowsPerPage").value); currentPage = 1; renderTable(); }
+
+  function exportExcel() {
+    const headers = ["NO", ...allowedCols.map(c => c.toUpperCase())];
+    const data = filteredData.map((r, i) => [i + 1, ...displayIndices.map(idx => r[idx])]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "DataWarga");
+    XLSX.writeFile(wb, `Data_Warga_RT06_${new Date().getTime()}.xlsx`);
+  }
+
+  ["searchName", "filterHub", "filterPek", "filterPend", "filterStatus"].forEach(id => {
+    document.getElementById(id).addEventListener("change", applyFilters);
+    if(id === "searchName") document.getElementById(id).addEventListener("input", applyFilters);
+  });
+</script>
+</body>
+</html>
